@@ -44,7 +44,7 @@ let jobProcessReadConfigurationWebHooksInProgress = false;//false;
 
 let ca_path = (process.env.REDIS_CA_PATH) as string;
 let redis_port = Number(process.env.REDIS_PORT);
-// console.log(redis_port)
+
 const redisClient = new Redis({
   host: process.env.REDIS_HOST,
   port: redis_port,
