@@ -1,5 +1,4 @@
-import express from "express";
-import { Request, Response } from 'express';
+import express, { Request, Response } from "express";
 import bodyParser, { json } from "body-parser";
 import cors from "cors";
 //import { map } from "zod";
@@ -32,6 +31,10 @@ app.use(express.urlencoded({ extended: true }));
 
 let currentJobs = new Map<string, cron.CronJob>();
 let currentJobsStatusInProgress = new Map<string, boolean>();
+let providerSettings = {
+  recordsTTL: 60 * 60 * 24 * 3 // 3 дня
+};
+
 
 
 let allTaskEnabled = false;
@@ -41,7 +44,7 @@ let jobProcessReadConfigurationWebHooksInProgress = false;//false;
 
 let ca_path = (process.env.REDIS_CA_PATH) as string;
 let redis_port = Number(process.env.REDIS_PORT);
-
+// console.log(redis_port)
 const redisClient = new Redis({
   host: process.env.REDIS_HOST,
   port: redis_port,
@@ -227,3 +230,15 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 app.listen(port, () => {
   console.log(`listening on port ${port}`);
 });
+
+// app.get('/', async (req, res) => {
+//   const urlWebHook = 'https://b24-01zv5a.bitrix24.ru/rest/9/6e40cxzty4bl98l8';
+//   try {
+//       const response = await fetch(`${urlWebHook}/crm.deal.list`);
+//       const data = await response.json();
+//       res.json(data); // Возвращаем данные клиенту
+//   } catch (error) {
+//       console.error('Error fetching data:', error);
+//       res.status(500).send('Error fetching data');
+//   }
+// });
