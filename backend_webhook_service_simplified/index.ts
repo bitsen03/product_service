@@ -72,7 +72,19 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
     const leadId = request.body.data.FIELDS.ID;
   
     const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/${leadId}/6e40cxzty4bl98l8`;
-    const response = await fetch(`${urlWebHook}/crm.lead.fields`);
+    
+    const body = {
+      ID: leadId
+    }
+    
+    const response = await fetch(`${urlWebHook}`, {
+      method: 'POST',
+      headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+      },
+      body: JSON.stringify(body)
+  });
     const data = await response.json();
     console.log(data)
 
@@ -247,17 +259,3 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 app.listen(port, () => {
   console.log(`listening on port ${port}`);
 });
-
-// app.get('/', async (req, res) => {
-  
-//   const urlWebHook = 'https://b24-01zv5a.bitrix24.ru/rest/9/6e40cxzty4bl98l8';
-
-//   try {
-//       const response = await fetch(`${urlWebHook}/crm.lead.fields`);
-//       const data = await response.json();
-//       res.json(data); // Возвращаем данные клиенту
-//   } catch (error) {
-//       console.error('Error fetching data:', error);
-//       res.status(500).send('Error fetching data');
-//   }
-// });
