@@ -74,8 +74,7 @@ console.log(1)
     const auth = request.body.auth;
 
     const params = {
-      auth: auth,
-      ID: leadId,
+      id: leadId,
     };
     const url = `${auth.client_endpoint}/crm.lead.get.json`;
 
