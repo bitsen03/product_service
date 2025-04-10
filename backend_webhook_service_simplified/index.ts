@@ -54,17 +54,24 @@ const redisClient = new Redis({
   }
 });
 
-
+const webToken = process.env.WEB_TOKEN;
 
 app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
+  const tokenFromRequest = request.headers['x-bitrix-webhook-token'];
 
+  if (webToken !== tokenFromRequest) {
+    console.error('Invalid token');
+    response.status(401).end();
+    return;
+  }
 
   try {
 	console.log(request);
 console.log('ura');
     let org_id = '-1';
-
+    console.log(request.body)
+    console.log('ura');
 
 
     try {
