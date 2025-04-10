@@ -77,6 +77,7 @@ console.log(1)
       id: leadId,
       auth: auth.application_token
     };
+	console.log(params)
     const url = `${auth.client_endpoint}/crm.lead.get.json`;
     
     try {
