@@ -74,14 +74,16 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
     const params = {
       id: leadId,
+      auth: auth.application_token
     };
     const url = `${auth.client_endpoint}/crm.lead.get.json`;
 
     const res = await fetch(url, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Type': 'application/json',
       },
+
       body: new URLSearchParams(params).toString(),
     })
     const resJSON = await res.json()
