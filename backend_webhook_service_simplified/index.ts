@@ -86,8 +86,8 @@ console.log(1)
       },
       body: new URLSearchParams(params).toString(),
     })
-
-    console.log(res.json())
+    const resJSON = await res.json()
+    console.log(resJSON)
     console.log('ura');
 
 
