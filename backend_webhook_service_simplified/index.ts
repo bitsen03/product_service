@@ -69,8 +69,16 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
   try {
     let org_id = '-1';
     console.log(request.body)
-console.log(1)
+
     const leadId = request.body.data.FIELDS.ID;
+  
+  const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/${leadId}/6e40cxzty4bl98l8`;
+  const response = await fetch(`${urlWebHook}/crm.lead.fields`);
+  const data = await response.json();
+  console.log(data)
+
+
+
     const auth = request.body.auth;
     
     const params = {
@@ -79,27 +87,6 @@ console.log(1)
     };
 	console.log(params)
     const url = `${auth.client_endpoint}/crm.lead.get.json`;
-    
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(params),
-      });
-    
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-    
-      const resJSON = await res.json();
-      console.log(resJSON);
-      console.log('ura');
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    }
     
 
     try {
@@ -270,27 +257,3 @@ app.listen(port, () => {
   console.log(`listening on port ${port}`);
 });
 
- app.get('/', async (req, res) => {
-   const urlWebHook = 'https://b24-01zv5a.bitrix24.ru/rest/9/6e40cxzty4bl98l8';
-   try {
-       const response = await fetch(`${urlWebHook}/crm.deal.list`);
-       const data = await response.json();
-       res.json(data); // Возвращаем данные клиенту
-   } catch (error) {
-       console.error('Error fetching data:', error);
-       res.status(500).send('Error fetching data');
-   }
- });
-// app.get('/', async (req, res) => {
-  
-//   const urlWebHook = 'https://b24-01zv5a.bitrix24.ru/rest/9/6e40cxzty4bl98l8';
-
-//   try {
-//       const response = await fetch(`${urlWebHook}/crm.lead.fields`);
-//       const data = await response.json();
-//       res.json(data); // Возвращаем данные клиенту
-//   } catch (error) {
-//       console.error('Error fetching data:', error);
-//       res.status(500).send('Error fetching data');
-//   }
-// })
