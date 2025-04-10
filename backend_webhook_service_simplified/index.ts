@@ -107,6 +107,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
       try {
 
         let leadsstatuses = request?.body?.leads?.status;
+        console.log(`leadsstatuses ${leadsstatuses}`)
 
         if (leadsstatuses != undefined && leadsstatuses?.length > 0) {
 
@@ -138,6 +139,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
 
         let leadsnotes = request?.body?.leads?.note;
+        console.log(`leadsstatuses ${leadsstatuses}`)
 
         if (leadsnotes != undefined && leadsnotes.length > 0) {
 
@@ -172,6 +174,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
         let contactsnotes = request?.body?.contacts?.note;
 
+        console.log(`contactsnotes ${contactsnotes}`)
         if (contactsnotes != undefined && contactsnotes.length > 0) {
 
           for (let noteItem of contactsnotes) {
