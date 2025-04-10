@@ -58,7 +58,7 @@ const webToken = process.env.WEB_TOKEN;
 
 app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
-  const tokenFromRequest = request.headers['x-bitrix-webhook-token'];
+  const tokenFromRequest = request.body?.auth?.application_token;
 
   if (webToken !== tokenFromRequest) {
     console.error('Invalid token');
