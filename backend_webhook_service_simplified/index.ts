@@ -108,6 +108,7 @@ console.log('ura');
       try {
 
         let leadsstatuses = request?.body?.leads?.status;
+        console.log(`leadsstatuses ${leadsstatuses}`)
 
         if (leadsstatuses != undefined && leadsstatuses?.length > 0) {
 
@@ -139,6 +140,7 @@ console.log('ura');
 
 
         let leadsnotes = request?.body?.leads?.note;
+        console.log(`leadsstatuses ${leadsstatuses}`)
 
         if (leadsnotes != undefined && leadsnotes.length > 0) {
 
@@ -173,6 +175,7 @@ console.log('ura');
 
         let contactsnotes = request?.body?.contacts?.note;
 
+        console.log(`contactsnotes ${contactsnotes}`)
         if (contactsnotes != undefined && contactsnotes.length > 0) {
 
           for (let noteItem of contactsnotes) {
