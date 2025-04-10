@@ -73,8 +73,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
     const auth = request.body.auth;
 
     const params = {
-      auth: auth,
-      ID: leadId,
+      id: leadId,
     };
     const url = `${auth.client_endpoint}/crm.lead.get.json`;
 
