@@ -69,24 +69,15 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
   try {
     let org_id = '-1';
     console.log(request.body)
-
     const leadId = request.body.data.FIELDS.ID;
   
-  const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/${leadId}/6e40cxzty4bl98l8`;
-  const response = await fetch(`${urlWebHook}/crm.lead.fields`);
-  const data = await response.json();
-  console.log(data)
+    const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/${leadId}/6e40cxzty4bl98l8`;
+    const response = await fetch(`${urlWebHook}/crm.lead.fields`);
+    const data = await response.json();
+    console.log(data)
 
 
 
-    const auth = request.body.auth;
-    
-    const params = {
-      id: leadId,
-      auth: auth.application_token
-    };
-	console.log(params)
-    const url = `${auth.client_endpoint}/crm.lead.get.json`;
     
 
     try {
@@ -112,7 +103,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
     } catch (error) {
 
       console.log('Can not find orgid');
-      response.status(500).end();
+      // response.status(500).end();
 
     }
 
@@ -231,14 +222,14 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
       }
 
-      response.status(200).end();
+      // response.status(200).end();
 
     } else {
 
 
       console.log(`orgProviderSettings.has(org_id) false ${org_id}`);
 
-      response.status(500).end();
+      // response.status(500).end();
 
     }
 
@@ -257,3 +248,16 @@ app.listen(port, () => {
   console.log(`listening on port ${port}`);
 });
 
+// app.get('/', async (req, res) => {
+  
+//   const urlWebHook = 'https://b24-01zv5a.bitrix24.ru/rest/9/6e40cxzty4bl98l8';
+
+//   try {
+//       const response = await fetch(`${urlWebHook}/crm.lead.fields`);
+//       const data = await response.json();
+//       res.json(data); // Возвращаем данные клиенту
+//   } catch (error) {
+//       console.error('Error fetching data:', error);
+//       res.status(500).send('Error fetching data');
+//   }
+// });
