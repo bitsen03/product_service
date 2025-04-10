@@ -69,7 +69,17 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
   try {
     let org_id = '-1';
     console.log(request.body)
+
+
     const leadId = request.body.data.FIELDS.ID;
+  
+  const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/${leadId}/6e40cxzty4bl98l8`;
+  const response = await fetch(`${urlWebHook}/crm.lead.fields`);
+  const data = await response.json();
+  console.log(data)
+
+
+
     const auth = request.body.auth;
     
     const params = {
@@ -77,27 +87,6 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
       auth: auth.application_token
     };
     const url = `${auth.client_endpoint}/crm.lead.get.json`;
-    
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(params),
-      });
-    
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-    
-      const resJSON = await res.json();
-      console.log(resJSON);
-      console.log('ura');
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    }
     
 
     try {
