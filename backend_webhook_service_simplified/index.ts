@@ -71,25 +71,34 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
     console.log(request.body)
     const leadId = request.body.data.FIELDS.ID;
     const auth = request.body.auth;
-
+    
     const params = {
       id: leadId,
       auth: auth.application_token
     };
     const url = `${auth.client_endpoint}/crm.lead.get.json`;
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-
-      body: new URLSearchParams(params).toString(),
-    })
-    const resJSON = await res.json()
-    console.log(resJSON)
-    console.log('ura');
-
+    
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(params),
+      });
+    
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+    
+      const resJSON = await res.json();
+      console.log(resJSON);
+      console.log('ura');
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    }
+    
 
     try {
 
