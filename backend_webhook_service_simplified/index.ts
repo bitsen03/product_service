@@ -281,3 +281,16 @@ app.listen(port, () => {
        res.status(500).send('Error fetching data');
    }
  });
+// app.get('/', async (req, res) => {
+  
+//   const urlWebHook = 'https://b24-01zv5a.bitrix24.ru/rest/9/6e40cxzty4bl98l8';
+
+//   try {
+//       const response = await fetch(`${urlWebHook}/crm.lead.fields`);
+//       const data = await response.json();
+//       res.json(data); // Возвращаем данные клиенту
+//   } catch (error) {
+//       console.error('Error fetching data:', error);
+//       res.status(500).send('Error fetching data');
+//   }
+// })
