@@ -85,8 +85,8 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
       },
       body: new URLSearchParams(params).toString(),
     })
-
-    console.log(res.json())
+    const resJSON = await res.json()
+    console.log(resJSON)
     console.log('ura');
 
 
