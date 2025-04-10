@@ -71,8 +71,8 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
     console.log(request.body)
     const leadId = request.body.data.FIELDS.ID;
   
-    const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/${leadId}/6e40cxzty4bl98l8`;
-    
+    const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/6e40cxzty4bl98l8`;
+
     const body = {
       ID: leadId
     }
