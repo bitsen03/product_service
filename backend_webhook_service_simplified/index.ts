@@ -67,10 +67,31 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
   }
 
   try {
+<<<<<<< HEAD
 	console.log(request);
 console.log('ura');
+=======
+>>>>>>> c7a0935914a5048435fa3036a1604686561cadf8
     let org_id = '-1';
     console.log(request.body)
+    const leadId = request.body.data.FIELDS.ID;
+    const auth = request.body.auth;
+
+    const params = {
+      auth: auth,
+      ID: leadId,
+    };
+    const url = `${auth.client_endpoint}/crm.lead.get.json`;
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams(params).toString(),
+    })
+
+    console.log(res.json())
     console.log('ura');
 
 
