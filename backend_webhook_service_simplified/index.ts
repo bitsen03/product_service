@@ -141,15 +141,21 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
               let lead_id = status?.id;
               //let status_id = status?.status_id;
               let last_modified = status?.last_modified
+              const keyRedis = `${org_id}:lead:${lead_id}:${last_modified}`
 
-              redisClient.set(`${org_id}:lead:${lead_id}:${last_modified}`, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
+              await redisClient.set(keyRedis, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
                 if (err) {
                   console.error(`can not set lead status`);
                   console.error(`${request?.body?.leads}`);
                   console.error(err);
                   //redisClient.disconnect();
+                } else {
+                  console.log('set reddis')
                 }
               });
+
+              const x = await redisClient.get(keyRedis)
+              console.log(x);
 
             }
 
@@ -176,7 +182,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
               let updated_at = noteItem?.note?.updated_at ?? noteItem?.note?.created_at;
 
 
-              redisClient.set(`${org_id}:lead:${lead_id}:${updated_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
+              await redisClient.set(`${org_id}:lead:${lead_id}:${updated_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
                 if (err) {
                   console.error(`can not set lead note`);
                   console.error(`${request?.body?.leads}`);
@@ -210,7 +216,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
               let created_at = noteItem?.note?.created_at ?? noteItem?.note?.updated_at;
 
 
-              redisClient.set(`${org_id}:contact:${contact_id}:${created_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
+              await redisClient.set(`${org_id}:contact:${contact_id}:${created_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
                 if (err) {
                   console.error(`can not set contact note`);
                   console.error(`${request?.body?.contacts}`);
