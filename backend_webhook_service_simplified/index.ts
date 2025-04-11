@@ -68,7 +68,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
   try {
     let org_id = '-1';
-    console.log(request.body)
+    // console.log(request.body)
     const leadId = request.body.data.FIELDS.ID;
   
     const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
@@ -86,7 +86,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
       body: JSON.stringify(body)
   });
     const data = await response.json();
-    console.log(data)
+    // console.log(data)
 
 
 
@@ -125,8 +125,8 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
       try {
 
         // let leadsstatuses = request?.body?.leads?.status;
-
-        let leadsstatuses = data?.body.result;
+        
+        let leadsstatuses = data;
         console.log(`leadsstatuses ${leadsstatuses}`)
 
         // if (leadsstatuses != undefined && leadsstatuses?.length > 0) {
