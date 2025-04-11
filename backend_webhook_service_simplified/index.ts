@@ -130,8 +130,8 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
         console.log(leadsstatuses)
         console.log(`leadsstatuses ${leadsstatuses}`)
         console.log(leadsstatuses != undefined)
-        console.log(leadsstatuses?.length > 0)
-        if (leadsstatuses != undefined && leadsstatuses?.length > 0) {
+        console.log([leadsstatuses]?.length > 0)
+        if (leadsstatuses != undefined && [leadsstatuses]?.length > 0) {
           console.log('322')
           for (let status of [leadsstatuses]) {
             console.log('123')
