@@ -122,38 +122,39 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
     if (true) {
 
-
       try {
 
-        let leadsstatuses = request?.body?.leads?.status;
+        // let leadsstatuses = request?.body?.leads?.status;
+
+        let leadsstatuses = data?.body.result;
         console.log(`leadsstatuses ${leadsstatuses}`)
 
-        if (leadsstatuses != undefined && leadsstatuses?.length > 0) {
+        // if (leadsstatuses != undefined && leadsstatuses?.length > 0) {
 
-          for (let status of leadsstatuses) {
+        //   for (let status of leadsstatuses) {
 
-            let isStatusChangedWebHook = (status?.status_id != undefined) && (status?.old_status_id != undefined);
+        //     let isStatusChangedWebHook = (status?.status_id != undefined) && (status?.old_status_id != undefined);
 
-            if (isStatusChangedWebHook) {
+        //     if (isStatusChangedWebHook) {
 
-              let lead_id = status?.id;
-              //let status_id = status?.status_id;
-              let last_modified = status?.last_modified
+        //       let lead_id = status?.id;
+        //       //let status_id = status?.status_id;
+        //       let last_modified = status?.last_modified
 
-              redisClient.set(`${org_id}:lead:${lead_id}:${last_modified}`, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
-                if (err) {
-                  console.error(`can not set lead status`);
-                  console.error(`${request?.body?.leads}`);
-                  console.error(err);
-                  //redisClient.disconnect();
-                }
-              });
+        //       redisClient.set(`${org_id}:lead:${lead_id}:${last_modified}`, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
+        //         if (err) {
+        //           console.error(`can not set lead status`);
+        //           console.error(`${request?.body?.leads}`);
+        //           console.error(err);
+        //           //redisClient.disconnect();
+        //         }
+        //       });
 
-            }
+        //     }
 
-          }
+        //   }
 
-        }
+        // }
 
 
 
