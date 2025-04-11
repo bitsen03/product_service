@@ -134,8 +134,8 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
           for (let status of leadsstatuses) {
 
-            let isStatusChangedWebHook = (status?.status_id != undefined) && (status?.old_status_id != undefined);
-
+            let isStatusChangedWebHook = (status?.STATUS_ID != undefined) && (status?.MOVED_TIME != undefined);
+            console.log(`isStatusChangedWebHook ${isStatusChangedWebHook}`)
             if (isStatusChangedWebHook) {
 
               let lead_id = status?.id;
