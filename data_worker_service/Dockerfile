@@ -6,7 +6,6 @@ WORKDIR /home/hostkey/product_for_sales/data_worker_service
 # Install app dependencies
 # A wildcard is used to ensure both package.json AND package-lock.json are copied
 # where available (npm@5+)
-COPY ../certs/YandexInternalRootCA.crt /etc/ssl/certs/YandexInternalRootCA.crt
 
 COPY package*.json ./
 
