@@ -44,7 +44,7 @@ async function readAllFromRedis() {
   }
 
   const job = new CronJob(
-    '*/10 * * * * *', // Каждые 15 минут
+    '*/15 * * * * ', // Каждые 15 минут
     () => {
       readAllFromRedis();
     },

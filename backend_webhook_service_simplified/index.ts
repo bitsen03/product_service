@@ -105,7 +105,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
       body: JSON.stringify(body)
   });
     const data = await response.json();
-    // console.log(data)
+    console.log(data)
 
 
 
