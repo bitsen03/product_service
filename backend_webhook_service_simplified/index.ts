@@ -14,6 +14,25 @@ import { createClient } from '@supabase/supabase-js';
 import Redis from 'ioredis';
 import { OrgSettings, SourceProviderSettingsAmoCrmWbHooksSettings, SourceProviderType } from './types'
 
+// {
+//   "event": "ONCRMDEALUPDATE",
+//   "event_handler_id": "11",
+//   "data": {
+//     "FIELDS": {
+//       "ID": "3"
+//     }
+//   },
+//   "ts": "1745937572",
+//   "auth": {
+//     "domain": "b24-01zv5a.bitrix24.ru",
+//     "client_endpoint": "https://b24-01zv5a.bitrix24.ru/rest/",
+//     "server_endpoint": "https://oauth.bitrix.info/rest/",
+//     "member_id": "cd0c0800020de437c117eb81dd2d5105",
+//     "application_token": "dmxl4etutf358vhmopiggc740zy0kwi8"
+//   }
+// }
+
+// Ключ: :1:lead:undefined:undefined
 
 // const requestHeaders: HeadersInit = new Headers();
 // requestHeaders.set('Content-Type', 'application/json');
@@ -127,14 +146,11 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
         // let leadsstatuses = request?.body?.leads?.status;
         
         let leadsstatuses = data?.result;
-        // console.log(leadsstatuses)
-        // console.log(`leadsstatuses ${leadsstatuses}`)
-        // console.log(leadsstatuses != undefined)
-        // console.log([leadsstatuses]?.length > 0)
+        console.log('////////////////////////////////')
+        console.log(leadsstatuses)
+        console.log('////////////////////////////////')
         if (leadsstatuses != undefined && [leadsstatuses]?.length > 0) {
-          console.log('322')
           for (let status of [leadsstatuses]) {
-            console.log('123')
             let isStatusChangedWebHook = (status?.STATUS_ID != undefined) && (status?.MOVED_TIME != undefined);
             console.log(`isStatusChangedWebHook ${isStatusChangedWebHook}`)
             if (isStatusChangedWebHook) {
