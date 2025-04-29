@@ -11,12 +11,12 @@ services:
     env_file:
       - ./backend_webhook_service_simplified/.env
 
-  data_worker_service:
-    build:
-      context: ./data_worker_service
-      dockerfile: ./Dockerfile
-    ports:
-      - "0.0.0.0:81:3033"
-    restart: always
-    env_file:
-      - ./data_worker_service/.env
+  # data_worker_service:
+  #   build:
+  #     context: ./data_worker_service
+  #     dockerfile: ./Dockerfile
+  #   ports:
+  #     - "0.0.0.0:81:3033"
+  #   restart: always
+  #   env_file:
+  #     - ./data_worker_service/.env

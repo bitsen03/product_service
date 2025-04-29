@@ -14,6 +14,21 @@ import { createClient } from '@supabase/supabase-js';
 import Redis from 'ioredis';
 import { OrgSettings, SourceProviderSettingsAmoCrmWbHooksSettings, SourceProviderType } from './types'
 
+
+// backend_webhook_service-1  | {
+// backend_webhook_service-1  |   event: 'ONCRMDEALUPDATE',
+// backend_webhook_service-1  |   event_handler_id: '11',
+// backend_webhook_service-1  |   data: { FIELDS: { ID: '3' } },
+// backend_webhook_service-1  |   ts: '1745940765',
+// backend_webhook_service-1  |   auth: {
+// backend_webhook_service-1  |     domain: 'b24-01zv5a.bitrix24.ru',
+// backend_webhook_service-1  |     client_endpoint: 'https://b24-01zv5a.bitrix24.ru/rest/',
+// backend_webhook_service-1  |     server_endpoint: 'https://oauth.bitrix.info/rest/',
+// backend_webhook_service-1  |     member_id: 'cd0c0800020de437c117eb81dd2d5105',
+// backend_webhook_service-1  |     application_token: 'dmxl4etutf358vhmopiggc740zy0kwi8'
+// backend_webhook_service-1  |   }
+// backend_webhook_service-1  | }
+              // const keyRedis = `${org_id}`
 // {
 //   "event": "ONCRMDEALUPDATE",
 //   "event_handler_id": "11",
@@ -87,7 +102,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
   try {
     let org_id = '-1';
-    console.log(request.body)
+    console.log(request)
     const leadId = request.body.data.FIELDS.ID;
   
     const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
@@ -109,7 +124,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
 
 
-    
+    const keyRedis = `${org_id}:lead:${lead_id}:${last_modified}`
 
     try {
 
@@ -158,7 +173,6 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
               let lead_id = status?.id;
               //let status_id = status?.status_id;
               let last_modified = status?.last_modified
-              const keyRedis = `${org_id}:lead:${lead_id}:${last_modified}`
 
               await redisClient.set(keyRedis, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
                 if (err) {
