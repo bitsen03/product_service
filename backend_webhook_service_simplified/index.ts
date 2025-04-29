@@ -101,15 +101,9 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
   }
 
   try {
-    let org_id = '-1';
-    console.log(request)
-    const leadId = request.body.data.FIELDS.ID;
-  
-    const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
 
-    const body = {
-      ID: leadId
-    }
+  
+    // const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
     
   //   const response = await fetch(`${urlWebHook}/crm.lead.get`, {
   //     method: 'POST',
@@ -123,166 +117,183 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
   //   console.log(data)
 
 
+    let org_id = '-1';
+    const leadId = request.body.data.FIELDS.ID;
+    const last_modified = Date.now();
 
-    const keyRedis = `${org_id}:lead`
-
-    try {
-
-      if (redisClient.status != "ready") {
-
-        console.log('status!!!!!!!');
-        console.log(JSON.stringify(redisClient.status));
-        //await redisClient.connect();
-      }
-
-
-    } catch (error) {
-      console.log('error!!!!!!!');
-      console.log(error);
+    const keyRedis = `${org_id}:lead:${leadId}:${last_modified}`
+    const body = {
+      ID: leadId
     }
 
-
-    try {
-
-      org_id = request.params.orgid;
-
-    } catch (error) {
-
-      console.log('Can not find orgid');
-      // response.status(500).end();
-
-    }
-
-
-    if (false) {
-
-      try {
-
-        let leadsstatuses = request?.body?.leads?.status;
-        
-        // let leadsstatuses = data?.result;
-        console.log('////////////////////////////////')
-        // console.log(leadsstatuses)
-        console.log('////////////////////////////////')
-        if (leadsstatuses != undefined && [leadsstatuses]?.length > 0) {
-          for (let status of [leadsstatuses]) {
-            let isStatusChangedWebHook = (status?.STATUS_ID != undefined) && (status?.MOVED_TIME != undefined);
-            console.log(`isStatusChangedWebHook ${isStatusChangedWebHook}`)
-            if (isStatusChangedWebHook) {
-
-              let lead_id = status?.id;
-              //let status_id = status?.status_id;
-              let last_modified = status?.last_modified
-
-              await redisClient.set(keyRedis, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
-                if (err) {
-                  console.error(`can not set lead status`);
-                  console.error(`${request?.body?.leads}`);
-                  console.error(err);
-                  //redisClient.disconnect();
-                } else {
-                  console.log('set reddis')
-                }
-              });
-
-              const x = await redisClient.get(keyRedis)
-              console.log(x);
-
-            }
-
-          }
-
-        }
-
-
-
-        let leadsnotes = request?.body?.leads?.note;
-        console.log(`leadsstatuses ${leadsstatuses}`)
-
-        if (leadsnotes != undefined && leadsnotes.length > 0) {
-
-          for (let noteItem of leadsnotes) {
-
-            let isNote = (noteItem?.note?.note_type != undefined);
-
-            let isNoteCall = isNote && (noteItem?.note?.note_type == 11 || noteItem?.note?.note_type == 10)
-
-            if (isNoteCall) {
-
-              let lead_id = noteItem?.note?.element_id;
-              let updated_at = noteItem?.note?.updated_at ?? noteItem?.note?.created_at;
-
-
-              await redisClient.set(`${org_id}:lead:${lead_id}:${updated_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
-                if (err) {
-                  console.error(`can not set lead note`);
-                  console.error(`${request?.body?.leads}`);
-                  console.error(err);
-                  //redisClient.disconnect();
-                }
-              });
-
-            }
-
-
-          }
-
-        }
-
-
-        let contactsnotes = request?.body?.contacts?.note;
-
-        console.log(`contactsnotes ${contactsnotes}`)
-        if (contactsnotes != undefined && contactsnotes.length > 0) {
-
-          for (let noteItem of contactsnotes) {
-
-            let isNote = (noteItem?.note?.note_type != undefined);
-
-            let isNoteCall = isNote && (noteItem?.note?.note_type == 11 || noteItem?.note?.note_type == 10)
-
-            if (isNoteCall) {
-
-              let contact_id = noteItem?.note?.element_id;
-              let created_at = noteItem?.note?.created_at ?? noteItem?.note?.updated_at;
-
-
-              await redisClient.set(`${org_id}:contact:${contact_id}:${created_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
-                if (err) {
-                  console.error(`can not set contact note`);
-                  console.error(`${request?.body?.contacts}`);
-                  console.error(err);
-                  //redisClient.disconnect();
-                }
-              });
-
-            }
-
-
-          }
-
-        }
-
-      } catch (error) {
-
-
-        console.error(`error happenned during processing`);
-        console.error(error);
-
-        //redisClient.disconnect();
-
-      }
-
-      // response.status(200).end();
-
+    await redisClient.set(keyRedis, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
+    if (err) {
+      console.error(`can not set lead status`);
+      console.error(`${request?.body?.leads}`);
+      console.error(err);
+      //redisClient.disconnect();
     } else {
-
-
-      console.log(`orgProviderSettings.has(org_id) false ${org_id}`);
-
-      // response.status(500).end();
-
+      console.log('set reddis')
     }
+  });
+
+    // try {
+
+    //   if (redisClient.status != "ready") {
+
+    //     console.log('status!!!!!!!');
+    //     console.log(JSON.stringify(redisClient.status));
+    //     //await redisClient.connect();
+    //   }
+
+
+    // } catch (error) {
+    //   console.log('error!!!!!!!');
+    //   console.log(error);
+    // }
+
+
+    // try {
+
+    //   org_id = request.params.orgid;
+
+    // } catch (error) {
+
+    //   console.log('Can not find orgid');
+    //   // response.status(500).end();
+
+    // }
+
+
+    // if (true) {
+
+    //   try {
+
+    //     // let leadsstatuses = request?.body?.leads?.status;
+        
+    //     // let leadsstatuses = data?.result;
+    //     console.log('////////////////////////////////')
+    //     // console.log(leadsstatuses)
+    //     console.log('////////////////////////////////')
+    //     if (leadsstatuses != undefined && [leadsstatuses]?.length > 0) {
+    //       for (let status of [leadsstatuses]) {
+    //         let isStatusChangedWebHook = (status?.STATUS_ID != undefined) && (status?.MOVED_TIME != undefined);
+    //         console.log(`isStatusChangedWebHook ${isStatusChangedWebHook}`)
+    //         if (isStatusChangedWebHook) {
+
+    //           let lead_id = status?.id;
+    //           //let status_id = status?.status_id;
+    //           let last_modified = status?.last_modified
+
+    //           await redisClient.set(keyRedis, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
+    //             if (err) {
+    //               console.error(`can not set lead status`);
+    //               console.error(`${request?.body?.leads}`);
+    //               console.error(err);
+    //               //redisClient.disconnect();
+    //             } else {
+    //               console.log('set reddis')
+    //             }
+    //           });
+
+    //           const x = await redisClient.get(keyRedis)
+    //           console.log(x);
+
+    //         }
+
+    //       }
+
+    //     }
+
+
+
+    //     let leadsnotes = request?.body?.leads?.note;
+    //     console.log(`leadsstatuses ${leadsstatuses}`)
+
+    //     if (leadsnotes != undefined && leadsnotes.length > 0) {
+
+    //       for (let noteItem of leadsnotes) {
+
+    //         let isNote = (noteItem?.note?.note_type != undefined);
+
+    //         let isNoteCall = isNote && (noteItem?.note?.note_type == 11 || noteItem?.note?.note_type == 10)
+
+    //         if (isNoteCall) {
+
+    //           let lead_id = noteItem?.note?.element_id;
+    //           let updated_at = noteItem?.note?.updated_at ?? noteItem?.note?.created_at;
+
+
+    //           await redisClient.set(`${org_id}:lead:${lead_id}:${updated_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
+    //             if (err) {
+    //               console.error(`can not set lead note`);
+    //               console.error(`${request?.body?.leads}`);
+    //               console.error(err);
+    //               //redisClient.disconnect();
+    //             }
+    //           });
+
+    //         }
+
+
+    //       }
+
+    //     }
+
+
+    //     let contactsnotes = request?.body?.contacts?.note;
+
+    //     console.log(`contactsnotes ${contactsnotes}`)
+    //     if (contactsnotes != undefined && contactsnotes.length > 0) {
+
+    //       for (let noteItem of contactsnotes) {
+
+    //         let isNote = (noteItem?.note?.note_type != undefined);
+
+    //         let isNoteCall = isNote && (noteItem?.note?.note_type == 11 || noteItem?.note?.note_type == 10)
+
+    //         if (isNoteCall) {
+
+    //           let contact_id = noteItem?.note?.element_id;
+    //           let created_at = noteItem?.note?.created_at ?? noteItem?.note?.updated_at;
+
+
+    //           await redisClient.set(`${org_id}:contact:${contact_id}:${created_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
+    //             if (err) {
+    //               console.error(`can not set contact note`);
+    //               console.error(`${request?.body?.contacts}`);
+    //               console.error(err);
+    //               //redisClient.disconnect();
+    //             }
+    //           });
+
+    //         }
+
+
+    //       }
+
+    //     }
+
+    //   } catch (error) {
+
+
+    //     console.error(`error happenned during processing`);
+    //     console.error(error);
+
+    //     //redisClient.disconnect();
+
+    //   }
+
+    //   // response.status(200).end();
+
+    // } else {
+
+
+    //   console.log(`orgProviderSettings.has(org_id) false ${org_id}`);
+
+    //   // response.status(500).end();
+
+    // }
 
   } catch (error) {
 
