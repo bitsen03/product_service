@@ -118,8 +118,9 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
 
     let org_id = '-1';
-    const leadId = request.body.data.FIELDS.ID;
-    const last_modified = Date.now();
+    const data = request.body.data 
+    const leadId = data.FIELDS.ID;
+    const last_modified = data.ts;
 
     const keyRedis = `${org_id}:lead:${leadId}:${last_modified}`
     const body = {

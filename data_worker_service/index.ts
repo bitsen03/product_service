@@ -33,15 +33,43 @@ async function readAllFromRedis() {
   
       console.log(`Найдено ключей: ${keys.length}`);
   
-      for (const key of keys) {
-        const value = await redisClient.get(key);
-        console.log(`Ключ: ${key}`);
-        console.log(`Значение: ${value}`);
-      }
+      // for (const key of keys) {
+      //   const value = await redisClient.get(key);
+      //   console.log(`Ключ: ${key}`);
+      //   console.log(`Значение: ${value}`);
+      // }
+      return keys;
     } catch (err) {
       console.error('Ошибка при чтении из Redis:', err);
     }
   }
+
+  const getData = async () => {
+
+    const keys = await readAllFromRedis();
+    const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
+
+    if (!keys) {
+      return;
+    }
+
+    for (const key of keys) {
+      const value = await redisClient.get(key);
+      console.log(value)
+      // const id = value.
+    }
+
+    //   const response = await fetch(`${urlWebHook}/crm.lead.get`, {
+    //     method: 'POST',
+    //     headers: {
+    //         'Content-Type': 'application/json',
+    //         'Accept': 'application/json'
+    //     },
+    //     body: JSON.stringify(body)
+    // });
+  //   const data = await response.json();
+  }
+  getData()
 
   const job = new CronJob(
     '*/15 * * * * ', // Каждые 15 минут
