@@ -36,7 +36,6 @@ let providerSettings = {
 };
 
 
-
 let allTaskEnabled = false;
 let jobProcessReadConfigurationWebHooksEnabled = allTaskEnabled && true;//false;
 let jobProcessReadConfigurationWebHooksInProgress = false;//false;
