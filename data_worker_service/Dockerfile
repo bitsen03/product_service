@@ -1,7 +1,7 @@
 FROM node:18
 
 # Create app directory
-WORKDIR /home/hostkey/product_for_sales/backend_webhook_service_simplified
+WORKDIR /home/hostkey/product_for_sales/data_worker_service
 
 # Install app dependencies
 # A wildcard is used to ensure both package.json AND package-lock.json are copied

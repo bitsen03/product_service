@@ -4,6 +4,7 @@ import bodyParser from "body-parser";
 import Redis from 'ioredis';
 import fs from 'fs';
 import { CronJob } from 'cron';
+import 'dotenv/config';
 
 const app = express();
 const port = process.env.PORT;
@@ -14,6 +15,7 @@ app.use(express.urlencoded({ extended: true }));
 
 let redis_port = Number(process.env.REDIS_PORT);
 let ca_path = (process.env.REDIS_CA_PATH) as string;
+console.log(ca_path)
 
 const redisClient = new Redis({
     host: process.env.REDIS_HOST,
