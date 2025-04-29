@@ -87,7 +87,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
   try {
     let org_id = '-1';
-    // console.log(request.body)
+    console.log(request.body)
     const leadId = request.body.data.FIELDS.ID;
   
     const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
@@ -96,16 +96,16 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
       ID: leadId
     }
     
-    const response = await fetch(`${urlWebHook}/crm.lead.get`, {
-      method: 'POST',
-      headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-      },
-      body: JSON.stringify(body)
-  });
-    const data = await response.json();
-    console.log(data)
+  //   const response = await fetch(`${urlWebHook}/crm.lead.get`, {
+  //     method: 'POST',
+  //     headers: {
+  //         'Content-Type': 'application/json',
+  //         'Accept': 'application/json'
+  //     },
+  //     body: JSON.stringify(body)
+  // });
+  //   const data = await response.json();
+  //   console.log(data)
 
 
 
@@ -139,15 +139,15 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
     }
 
 
-    if (true) {
+    if (false) {
 
       try {
 
-        // let leadsstatuses = request?.body?.leads?.status;
+        let leadsstatuses = request?.body?.leads?.status;
         
-        let leadsstatuses = data?.result;
+        // let leadsstatuses = data?.result;
         console.log('////////////////////////////////')
-        console.log(leadsstatuses)
+        // console.log(leadsstatuses)
         console.log('////////////////////////////////')
         if (leadsstatuses != undefined && [leadsstatuses]?.length > 0) {
           for (let status of [leadsstatuses]) {
