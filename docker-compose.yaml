@@ -1,0 +1,18 @@
+version: "2.4"
+
+services:
+  backend_webhook_service:
+    build:
+      context: ./backend_webhook_service_simplified
+      dockerfile: Dockerfile
+    ports:
+      - "0.0.0.0:80:3033"
+    restart: always
+
+  data_worker_service:
+    build:
+      context: ./data_worker_service
+      dockerfile: Dockerfile
+    ports:
+      - "0.0.0.0:81:3033"
+    restart: always
