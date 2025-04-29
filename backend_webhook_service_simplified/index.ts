@@ -124,7 +124,7 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
 
 
-    const keyRedis = `${org_id}:lead:${lead_id}:${last_modified}`
+    const keyRedis = `${org_id}:lead`
 
     try {
 
