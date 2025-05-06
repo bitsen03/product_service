@@ -28,10 +28,10 @@ let currentJobsStatusInProgress = new Map<string, boolean>();
 let providerSettings = {
   recordsTTL: 60 * 60 * 24 * 3 // 3 дня
 };
-function formatTimestampToISO(timestamp) {
+function formatTimestampToISO(timestamp: number) {
   const date = new Date(timestamp * 1000);
 
-  const pad = (num) => num.toString().padStart(2, '0');
+  const pad = (num: number) => num.toString().padStart(2, '0');
 
   const year = date.getFullYear();
   const month = pad(date.getMonth() + 1);
