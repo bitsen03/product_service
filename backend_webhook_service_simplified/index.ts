@@ -76,7 +76,7 @@ let jobProcessReadConfigurationWebHooksInProgress = false;//false;
 
 let ca_path = (process.env.REDIS_CA_PATH) as string;
 let redis_port = Number(process.env.REDIS_PORT);
-console.log(ca_path)
+// console.log(ca_path)
 
 
 const redisClient = new Redis({
@@ -90,7 +90,7 @@ const redisClient = new Redis({
 
 const webToken = process.env.WEB_TOKEN;
 
-app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
+app.post(`/bitrix24`, async (request: Request, response: Response) => {
 
   const tokenFromRequest = request.body?.auth?.application_token;
 
@@ -118,9 +118,31 @@ app.post(`/:orgid/bitrix24`, async (request: Request, response: Response) => {
 
 
     let org_id = '-1';
-    const data = request.body.data 
+    const data = request.body.data;
+
     const leadId = data.FIELDS.ID;
     const last_modified = data.ts;
+    console.log(last_modified );
+
+
+    const url = 'https://put_your_bitrix24_address/rest/put_your_user_id_here/put_your_webhook_here/task.logitem.list';
+    
+    const dataPost = {
+      taskId: leadId
+    };
+    
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(dataPost)
+    })
+    .then(response => response.json())
+    .then(json => console.log(json))
+    .catch(error => console.error('Error:', error));
+    
 
     const keyRedis = `${org_id}:lead:${leadId}:${last_modified}`
     const body = {

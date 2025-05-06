@@ -32,12 +32,7 @@ async function readAllFromRedis() {
       const keys = await redisClient.keys('*');
   
       console.log(`Найдено ключей: ${keys.length}`);
-  
-      // for (const key of keys) {
-      //   const value = await redisClient.get(key);
-      //   console.log(`Ключ: ${key}`);
-      //   console.log(`Значение: ${value}`);
-      // }
+      
       return keys;
     } catch (err) {
       console.error('Ошибка при чтении из Redis:', err);
