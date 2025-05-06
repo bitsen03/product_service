@@ -96,9 +96,10 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
 
     let org_id = '-1';
     const data = request.body.data;
-    
+    console.log(data)
     const leadId = data.FIELDS.ID;
     const last_modified = data.ts;
+    console.log(typeof last_modified)
     const formatLast = formatTimestampToISO(last_modified)
     console.log(formatLast);
     
