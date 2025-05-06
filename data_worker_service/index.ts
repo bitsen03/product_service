@@ -29,7 +29,7 @@ const redisClient = new Redis({
 async function readAllFromRedis() {
     try {
       // Получаем все ключи (можно фильтровать, например '*lead*')
-      const keys = await redisClient.keys('*');
+      const keys = await redisClient.keys('-1:lead:*');
   
       console.log(`Найдено ключей: ${keys.length}`);
       
