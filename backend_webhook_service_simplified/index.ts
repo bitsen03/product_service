@@ -119,30 +119,32 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
 
     let org_id = '-1';
     const data = request.body.data;
-
+    
     const leadId = data.FIELDS.ID;
     const last_modified = data.ts;
     console.log(last_modified );
-
-
-    const url = 'https://put_your_bitrix24_address/rest/put_your_user_id_here/put_your_webhook_here/task.logitem.list';
-    
-    const dataPost = {
-      taskId: leadId
-    };
-    
-    fetch(url, {
+    fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.timeline.logmessage.list', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
-      body: JSON.stringify(dataPost)
+      body: JSON.stringify({
+        entityTypeId: 1,
+        entityId: 1,
+        order: { created: 'desc' },
+        start: 1
+      })
     })
-    .then(response => response.json())
-    .then(json => console.log(json))
-    .catch(error => console.error('Error:', error));
+      .then(response => response.json())
+      .then(data => {
+        console.log('Ответ Bitrix24:', data);
+      })
+      .catch(error => {
+        console.error('Ошибка запроса:', error);
+      });
     
+
 
     const keyRedis = `${org_id}:lead:${leadId}:${last_modified}`
     const body = {
