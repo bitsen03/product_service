@@ -5,6 +5,7 @@ import Redis from 'ioredis';
 import fs from 'fs';
 import { CronJob } from 'cron';
 import 'dotenv/config';
+import { RedisData } from "./types/data";
 
 const app = express();
 const port = process.env.PORT;
@@ -39,7 +40,30 @@ async function readAllFromRedis() {
     }
   }
 
-  const getData = async () => {
+
+
+  const stageHistoryHook = async (OWNER_ID: number, CREATED_TIME: string) => {
+    const response = await fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.stagehistory.list', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        entityTypeId: 2,
+        order: { CREATED_TIME: 'ASC' },
+        filter: {
+          OWNER_ID: OWNER_ID,
+          // '=CREATED_TIME': CREATED_TIME  // только новые события
+        },
+        select: ['ID', 'STAGE_ID', 'CREATED_TIME']
+      })
+    });
+
+    const data = await response.json()
+    console.log(data.result.items)
+  }
+  
+
+
+  const dataWorkerServise = async () => {
 
     const keys = await readAllFromRedis();
     const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
@@ -48,12 +72,17 @@ async function readAllFromRedis() {
       return;
     }
 
-    for (const key of keys) {
-      const value = await redisClient.get(key);
-      console.log(value)
-      // const id = value.
-    }
+    const values = await Promise.all(keys.map((key) => redisClient.get(key)));
 
+    const parsedValues = values
+    .filter((val): val is string => val !== null) // убрать null
+    .map(val => JSON.parse(val) as {ID: string, created_time: string}); // парсинг
+
+    const historyList = await Promise.all(
+      parsedValues.map(({ID, created_time}) => stageHistoryHook(+ID, created_time))
+    );
+
+    console.log(historyList)
     //   const response = await fetch(`${urlWebHook}/crm.lead.get`, {
     //     method: 'POST',
     //     headers: {
@@ -64,12 +93,12 @@ async function readAllFromRedis() {
     // });
   //   const data = await response.json();
   }
-  getData()
+  dataWorkerServise()
 
   const job = new CronJob(
     '*/15 * * * * ', // Каждые 15 минут
     () => {
-      readAllFromRedis();
+      readAllFromRedis()
     },
     null,
     true, // Запустить сразу после создания
@@ -79,22 +108,3 @@ async function readAllFromRedis() {
 
 
 
-  // const getData = async () => {
-  //   const response = await fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.stagehistory.list', {
-  //     method: 'POST',
-  //     headers: { 'Content-Type': 'application/json' },
-  //     body: JSON.stringify({
-  //       entityTypeId: 2,
-  //       order: { CREATED_TIME: 'ASC' },
-  //       filter: {
-  //         OWNER_ID: 1,
-  //         '>CREATED_TIME': '2025-05-06T17:08:24+03:00'  // только новые события
-  //       },
-  //       select: ['ID', 'STAGE_ID', 'CREATED_TIME']
-  //     })
-  //   });
-  //   const data = await response.json()
-  //   console.log(data.result.items[data.result.items.length - 1])
-  // }
-  
-  // getData();

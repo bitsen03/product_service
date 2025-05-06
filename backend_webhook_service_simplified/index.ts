@@ -13,6 +13,7 @@ import * as cron from "cron";
 import { createClient } from '@supabase/supabase-js';
 import Redis from 'ioredis';
 import { OrgSettings, SourceProviderSettingsAmoCrmWbHooksSettings, SourceProviderType } from './types'
+import unixToCreatedTime from "./utils/unixToCreatedTime";
 
 const app = express();
 const port = process.env.PORT;
@@ -60,12 +61,11 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
     const data = request.body.data;
     const fielId = data.FIELDS.ID;
     const last_modified = request.body.ts;  
-    console.log(last_modified)
-    const keyRedis = `${org_id}:lead:${fielId}:${last_modified}`
+    const keyRedis = `${org_id}:lead:${fielId}:${last_modified}`;
 
     const body = {
       ID: fielId,
-      created_time: last_modified,
+      created_time: unixToCreatedTime(last_modified),
     }
 
     await redisClient.set(keyRedis, JSON.stringify(body), "EX", (60*60*24*3), function (err: any) {
