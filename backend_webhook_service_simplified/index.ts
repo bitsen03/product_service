@@ -123,28 +123,32 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
     const leadId = data.FIELDS.ID;
     const last_modified = data.ts;
     console.log(last_modified );
-    fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.timeline.list', {
+    fetch('https://<ваш_домен_bitrix24>/rest/<ваш_user_id>/<ваш_webhook>/crm.stagehistory.list', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        entityTypeId: 'deal',
-        entityId: leadId,
-        order: { created: 'desc' },
-        filter: {},
-        select: ['*'],
-        start: 0
+        entityTypeId: 2,
+        order: { ID: 'ASC' },
+        filter: { OWNER_ID: leadId }, // замените 1 на нужный ID сделки
+        select: ['ID', 'STAGE_ID', 'CREATED_TIME']
       })
     })
-      .then(response => response.json())
-      .then(data => {
-        console.log('Ответ Bitrix24:', data);
-      })
-      .catch(error => {
-        console.error('Ошибка запроса:', error);
-      });
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Ошибка HTTP: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log('Ответ Bitrix24:', data);
+    })
+    .catch(error => {
+      console.error('Ошибка запроса:', error);
+    });
+    
     
 
 
