@@ -123,17 +123,19 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
     const leadId = data.FIELDS.ID;
     const last_modified = data.ts;
     console.log(last_modified );
-    fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.timeline.logmessage.list', {
+    fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.timeline.list', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        entityTypeId: 2,
+        entityTypeId: 'deal',
         entityId: leadId,
         order: { created: 'desc' },
-        start: 1
+        filter: {},
+        select: ['*'],
+        start: 0
       })
     })
       .then(response => response.json())
