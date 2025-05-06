@@ -14,46 +14,6 @@ import { createClient } from '@supabase/supabase-js';
 import Redis from 'ioredis';
 import { OrgSettings, SourceProviderSettingsAmoCrmWbHooksSettings, SourceProviderType } from './types'
 
-
-// backend_webhook_service-1  | {
-// backend_webhook_service-1  |   event: 'ONCRMDEALUPDATE',
-// backend_webhook_service-1  |   event_handler_id: '11',
-// backend_webhook_service-1  |   data: { FIELDS: { ID: '3' } },
-// backend_webhook_service-1  |   ts: '1745940765',
-// backend_webhook_service-1  |   auth: {
-// backend_webhook_service-1  |     domain: 'b24-01zv5a.bitrix24.ru',
-// backend_webhook_service-1  |     client_endpoint: 'https://b24-01zv5a.bitrix24.ru/rest/',
-// backend_webhook_service-1  |     server_endpoint: 'https://oauth.bitrix.info/rest/',
-// backend_webhook_service-1  |     member_id: 'cd0c0800020de437c117eb81dd2d5105',
-// backend_webhook_service-1  |     application_token: 'dmxl4etutf358vhmopiggc740zy0kwi8'
-// backend_webhook_service-1  |   }
-// backend_webhook_service-1  | }
-              // const keyRedis = `${org_id}`
-// {
-//   "event": "ONCRMDEALUPDATE",
-//   "event_handler_id": "11",
-//   "data": {
-//     "FIELDS": {
-//       "ID": "3"
-//     }
-//   },
-//   "ts": "1745937572",
-//   "auth": {
-//     "domain": "b24-01zv5a.bitrix24.ru",
-//     "client_endpoint": "https://b24-01zv5a.bitrix24.ru/rest/",
-//     "server_endpoint": "https://oauth.bitrix.info/rest/",
-//     "member_id": "cd0c0800020de437c117eb81dd2d5105",
-//     "application_token": "dmxl4etutf358vhmopiggc740zy0kwi8"
-//   }
-// }
-
-// Ключ: :1:lead:undefined:undefined
-
-// const requestHeaders: HeadersInit = new Headers();
-// requestHeaders.set('Content-Type', 'application/json');
-
-//const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-
 const app = express();
 const port = process.env.PORT;
 app.use(bodyParser.json());
@@ -68,6 +28,25 @@ let currentJobsStatusInProgress = new Map<string, boolean>();
 let providerSettings = {
   recordsTTL: 60 * 60 * 24 * 3 // 3 дня
 };
+function formatTimestampToISO(timestamp) {
+  const date = new Date(timestamp * 1000);
+
+  const pad = (num) => num.toString().padStart(2, '0');
+
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
+
+  const timezoneOffset = -date.getTimezoneOffset();
+  const sign = timezoneOffset >= 0 ? '+' : '-';
+  const tzHours = pad(Math.floor(Math.abs(timezoneOffset) / 60));
+  const tzMinutes = pad(Math.abs(timezoneOffset) % 60);
+
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${tzHours}:${tzMinutes}`;
+}
 
 
 let allTaskEnabled = false;
@@ -76,8 +55,6 @@ let jobProcessReadConfigurationWebHooksInProgress = false;//false;
 
 let ca_path = (process.env.REDIS_CA_PATH) as string;
 let redis_port = Number(process.env.REDIS_PORT);
-// console.log(ca_path)
-
 
 const redisClient = new Redis({
   host: process.env.REDIS_HOST,
@@ -122,34 +99,28 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
     
     const leadId = data.FIELDS.ID;
     const last_modified = data.ts;
-    console.log(last_modified );
-    fetch('https://<ваш_домен_bitrix24>/rest/<ваш_user_id>/<ваш_webhook>/crm.stagehistory.list', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        entityTypeId: 2,
-        order: { ID: 'ASC' },
-        filter: { OWNER_ID: leadId }, // замените 1 на нужный ID сделки
-        select: ['ID', 'STAGE_ID', 'CREATED_TIME']
+    const formatLast = formatTimestampToISO(last_modified)
+    console.log(formatLast);
+    
+    const getData = async () => {
+      const response = await fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.stagehistory.list', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          entityTypeId: 2,
+          order: { ID: 'ASC' },
+          filter: { OWNER_ID: 1 }, // замените 1 на нужный ID сделки
+          select: ['ID', 'STAGE_ID', 'CREATED_TIME']
+        })
       })
-    })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`Ошибка HTTP: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-      console.log('Ответ Bitrix24:', data);
-    })
-    .catch(error => {
-      console.error('Ошибка запроса:', error);
-    });
+      const data = await response.json()
+      console.log(data.result.items[data.result.items.length - 1])
+    }
     
-    
+    getData();
 
 
     const keyRedis = `${org_id}:lead:${leadId}:${last_modified}`
@@ -340,3 +311,4 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
 app.listen(port, () => {
   console.log(`listening on port ${port}`);
 });
+
