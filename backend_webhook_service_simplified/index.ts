@@ -130,8 +130,8 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        entityTypeId: 1,
-        entityId: 1,
+        entityTypeId: 2,
+        entityId: leadId,
         order: { created: 'desc' },
         start: 1
       })
