@@ -20,34 +20,11 @@ app.use(bodyParser.json());
 app.use(cors());
 app.use(express.urlencoded({ extended: true }));
 
-
-//let orgProviderSettings = new Map();
-
 let currentJobs = new Map<string, cron.CronJob>();
 let currentJobsStatusInProgress = new Map<string, boolean>();
 let providerSettings = {
   recordsTTL: 60 * 60 * 24 * 3 // 3 дня
 };
-function formatTimestampToISO(timestamp: number) {
-  const date = new Date(timestamp * 1000);
-
-  const pad = (num: number) => num.toString().padStart(2, '0');
-
-  const year = date.getFullYear();
-  const month = pad(date.getMonth() + 1);
-  const day = pad(date.getDate());
-  const hours = pad(date.getHours());
-  const minutes = pad(date.getMinutes());
-  const seconds = pad(date.getSeconds());
-
-  const timezoneOffset = -date.getTimezoneOffset();
-  const sign = timezoneOffset >= 0 ? '+' : '-';
-  const tzHours = pad(Math.floor(Math.abs(timezoneOffset) / 60));
-  const tzMinutes = pad(Math.abs(timezoneOffset) % 60);
-
-  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${tzHours}:${tzMinutes}`;
-}
-
 
 let allTaskEnabled = false;
 let jobProcessReadConfigurationWebHooksEnabled = allTaskEnabled && true;//false;
@@ -79,56 +56,18 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
 
   try {
 
-  
-    // const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
-    
-  //   const response = await fetch(`${urlWebHook}/crm.lead.get`, {
-  //     method: 'POST',
-  //     headers: {
-  //         'Content-Type': 'application/json',
-  //         'Accept': 'application/json'
-  //     },
-  //     body: JSON.stringify(body)
-  // });
-  //   const data = await response.json();
-  //   console.log(data)
-
-
     let org_id = '-1';
     const data = request.body.data;
-    console.log(data)
-    const leadId = data.FIELDS.ID;
-    const last_modified = request.body.ts;
-    const formatLast = formatTimestampToISO(+last_modified)
-    console.log(formatLast);
-    
-    const getData = async () => {
-      const response = await fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.stagehistory.list', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          entityTypeId: 2,
-          order: { ID: 'ASC' },
-          filter: { OWNER_ID: 1 }, // замените 1 на нужный ID сделки
-          select: ['ID', 'STAGE_ID', 'CREATED_TIME']
-        })
-      })
-      const data = await response.json()
-      console.log(data.result.items[data.result.items.length - 1])
-    }
-    
-    getData();
+    const fielId = data.FIELDS.ID;
+    const last_modified = request.body.ts;  
 
+    const keyRedis = `${org_id}:lead:${fielId}:${last_modified}`
 
-    const keyRedis = `${org_id}:lead:${leadId}:${last_modified}`
     const body = {
-      ID: leadId
+      ID: fielId
     }
 
-    await redisClient.set(keyRedis, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
+    await redisClient.set(keyRedis, JSON.stringify(body), "EX", (60*60*24*3), function (err: any) {
     if (err) {
       console.error(`can not set lead status`);
       console.error(`${request?.body?.leads}`);

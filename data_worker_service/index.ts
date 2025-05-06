@@ -76,3 +76,25 @@ async function readAllFromRedis() {
     'Europe/Moscow' // Укажите ваш часовой пояс
   );
 
+
+
+
+  // const getData = async () => {
+  //   const response = await fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.stagehistory.list', {
+  //     method: 'POST',
+  //     headers: { 'Content-Type': 'application/json' },
+  //     body: JSON.stringify({
+  //       entityTypeId: 2,
+  //       order: { CREATED_TIME: 'ASC' },
+  //       filter: {
+  //         OWNER_ID: 1,
+  //         '>CREATED_TIME': '2025-05-06T17:08:24+03:00'  // только новые события
+  //       },
+  //       select: ['ID', 'STAGE_ID', 'CREATED_TIME']
+  //     })
+  //   });
+  //   const data = await response.json()
+  //   console.log(data.result.items[data.result.items.length - 1])
+  // }
+  
+  // getData();
