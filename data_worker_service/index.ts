@@ -6,6 +6,7 @@ import fs from 'fs';
 import { CronJob } from 'cron';
 import 'dotenv/config';
 import { RedisData } from "./types/data";
+import normalizeDateString from "./utils/normalizeDateString";
 
 const app = express();
 const port = process.env.PORT;
@@ -30,7 +31,7 @@ const redisClient = new Redis({
 async function readAllFromRedis() {
     try {
       // Получаем все ключи (можно фильтровать, например '*lead*')
-      const keys = await redisClient.keys('-1:lead:*');
+      const keys = await redisClient.keys('*lead:*');
   
       console.log(`Найдено ключей: ${keys.length}`);
       
@@ -51,14 +52,14 @@ async function readAllFromRedis() {
         order: { CREATED_TIME: 'ASC' },
         filter: {
           OWNER_ID: OWNER_ID,
-          // '=CREATED_TIME': CREATED_TIME  // только новые события
+          '>=CREATED_TIME': CREATED_TIME 
         },
         select: ['ID', 'STAGE_ID', 'CREATED_TIME']
       })
     });
 
     const data = await response.json()
-    console.log(data.result.items)
+    return data.result.items;
   }
   
 
@@ -66,23 +67,45 @@ async function readAllFromRedis() {
   const dataWorkerServise = async () => {
 
     const keys = await readAllFromRedis();
-    const urlWebHook = `https://b24-01zv5a.bitrix24.ru/rest/9/jp1kwexe6lzt35a4`;
 
     if (!keys) {
       return;
     }
 
-    const values = await Promise.all(keys.map((key) => redisClient.get(key)));
+    const values = await Promise.all(keys.map(async (key) => {
+     const dataRedis = await redisClient.get(key);
+    //  await redisClient.del(key);
+     return dataRedis;
+    }));
 
     const parsedValues = values
     .filter((val): val is string => val !== null) // убрать null
     .map(val => JSON.parse(val) as {ID: string, created_time: string}); // парсинг
 
-    const historyList = await Promise.all(
-      parsedValues.map(({ID, created_time}) => stageHistoryHook(+ID, created_time))
-    );
 
-    console.log(historyList)
+    let oldest = null;
+    if (parsedValues.length > 0) {
+
+      oldest = parsedValues.reduce((prev, curr) => {
+        return new Date(normalizeDateString(prev.created_time)) < new Date(normalizeDateString(curr.created_time)) ? prev : curr;
+      });
+
+      const {ID, created_time} = oldest;
+
+      const historyList = await stageHistoryHook(+ID, created_time);
+      const stageIds = parsedValues.map(v => v.created_time)
+      console.log(stageIds)
+      console.log(historyList)
+      const validHistoryItems = historyList.filter((item: {ID: string, STAGE_ID: string,  CREATED_TIME: string}) => stageIds.includes(item.STAGE_ID) )
+      console.log(validHistoryItems)
+      return validHistoryItems;
+    }
+
+
+
+    
+
+    // console.log(historyList)
     //   const response = await fetch(`${urlWebHook}/crm.lead.get`, {
     //     method: 'POST',
     //     headers: {
@@ -96,9 +119,9 @@ async function readAllFromRedis() {
   dataWorkerServise()
 
   const job = new CronJob(
-    '*/15 * * * * ', // Каждые 15 минут
+    '*/15 * * * * *', // Каждые 15 минут
     () => {
-      readAllFromRedis()
+      dataWorkerServise()
     },
     null,
     true, // Запустить сразу после создания

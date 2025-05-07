@@ -61,7 +61,7 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
     const data = request.body.data;
     const fielId = data.FIELDS.ID;
     const last_modified = request.body.ts;  
-    const keyRedis = `${org_id}:lead:${fielId}:${last_modified}`;
+    const keyRedis = `${org_id}:lead:${fielId}`;
 
     const body = {
       ID: fielId,
