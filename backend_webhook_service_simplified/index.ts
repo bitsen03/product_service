@@ -1,18 +1,10 @@
 import express, { Request, Response } from "express";
-import bodyParser, { json } from "body-parser";
+import bodyParser from "body-parser";
 import cors from "cors";
-//import { map } from "zod";
 import fs from 'fs';
-import os from 'node:os';
-// import { Readable } from "stream";
-// import { finished } from "stream/promises";
 import 'dotenv/config';
-//import { schedule, getTasks } from "node-cron";
 import * as cron from "cron";
-//import { sleep } from "openai/core";
-import { createClient } from '@supabase/supabase-js';
 import Redis from 'ioredis';
-import { OrgSettings, SourceProviderSettingsAmoCrmWbHooksSettings, SourceProviderType } from './types'
 import unixToCreatedTime from "./utils/unixToCreatedTime";
 
 const app = express();
@@ -21,15 +13,10 @@ app.use(bodyParser.json());
 app.use(cors());
 app.use(express.urlencoded({ extended: true }));
 
-let currentJobs = new Map<string, cron.CronJob>();
-let currentJobsStatusInProgress = new Map<string, boolean>();
+
 let providerSettings = {
   recordsTTL: 60 * 60 * 24 * 3 // 3 дня
 };
-
-let allTaskEnabled = false;
-let jobProcessReadConfigurationWebHooksEnabled = allTaskEnabled && true;//false;
-let jobProcessReadConfigurationWebHooksInProgress = false;//false;
 
 let ca_path = (process.env.REDIS_CA_PATH) as string;
 let redis_port = Number(process.env.REDIS_PORT);
@@ -55,195 +42,28 @@ app.post(`/bitrix24`, async (request: Request, response: Response) => {
     return;
   }
 
+  let org_id = '-1';
+  const data = request.body.data;
+  const fielId = data.FIELDS.ID;
+  const last_modified = request.body.ts;
+
+  if (!data?.FIELDS?.ID || !request.body.ts) {
+    return response.status(400).json({ error: "Missing required fields" });
+  }
+  
+  const keyRedis = `${org_id}:lead:${fielId}:${last_modified}`;
+
+  const body = {
+    ID: fielId,
+    created_time: unixToCreatedTime(last_modified),
+  }
+
   try {
-
-    let org_id = '-1';
-    const data = request.body.data;
-    const fielId = data.FIELDS.ID;
-    const last_modified = request.body.ts;  
-    const keyRedis = `${org_id}:lead:${fielId}:${last_modified}`;
-
-    const body = {
-      ID: fielId,
-      created_time: unixToCreatedTime(last_modified),
-    }
-
-    await redisClient.set(keyRedis, JSON.stringify(body), "EX", (60*60*24*3), function (err: any) {
-    if (err) {
-      console.error(`can not set lead status`);
-      console.error(`${request?.body?.leads}`);
-      console.error(err);
-      //redisClient.disconnect();
-    } else {
-      console.log('set reddis')
-    }
-  });
-
-    // try {
-
-    //   if (redisClient.status != "ready") {
-
-    //     console.log('status!!!!!!!');
-    //     console.log(JSON.stringify(redisClient.status));
-    //     //await redisClient.connect();
-    //   }
-
-
-    // } catch (error) {
-    //   console.log('error!!!!!!!');
-    //   console.log(error);
-    // }
-
-
-    // try {
-
-    //   org_id = request.params.orgid;
-
-    // } catch (error) {
-
-    //   console.log('Can not find orgid');
-    //   // response.status(500).end();
-
-    // }
-
-
-    // if (true) {
-
-    //   try {
-
-    //     // let leadsstatuses = request?.body?.leads?.status;
-        
-    //     // let leadsstatuses = data?.result;
-    //     console.log('////////////////////////////////')
-    //     // console.log(leadsstatuses)
-    //     console.log('////////////////////////////////')
-    //     if (leadsstatuses != undefined && [leadsstatuses]?.length > 0) {
-    //       for (let status of [leadsstatuses]) {
-    //         let isStatusChangedWebHook = (status?.STATUS_ID != undefined) && (status?.MOVED_TIME != undefined);
-    //         console.log(`isStatusChangedWebHook ${isStatusChangedWebHook}`)
-    //         if (isStatusChangedWebHook) {
-
-    //           let lead_id = status?.id;
-    //           //let status_id = status?.status_id;
-    //           let last_modified = status?.last_modified
-
-    //           await redisClient.set(keyRedis, JSON.stringify(request.body), "EX", (60*60*24*3), function (err: any) {
-    //             if (err) {
-    //               console.error(`can not set lead status`);
-    //               console.error(`${request?.body?.leads}`);
-    //               console.error(err);
-    //               //redisClient.disconnect();
-    //             } else {
-    //               console.log('set reddis')
-    //             }
-    //           });
-
-    //           const x = await redisClient.get(keyRedis)
-    //           console.log(x);
-
-    //         }
-
-    //       }
-
-    //     }
-
-
-
-    //     let leadsnotes = request?.body?.leads?.note;
-    //     console.log(`leadsstatuses ${leadsstatuses}`)
-
-    //     if (leadsnotes != undefined && leadsnotes.length > 0) {
-
-    //       for (let noteItem of leadsnotes) {
-
-    //         let isNote = (noteItem?.note?.note_type != undefined);
-
-    //         let isNoteCall = isNote && (noteItem?.note?.note_type == 11 || noteItem?.note?.note_type == 10)
-
-    //         if (isNoteCall) {
-
-    //           let lead_id = noteItem?.note?.element_id;
-    //           let updated_at = noteItem?.note?.updated_at ?? noteItem?.note?.created_at;
-
-
-    //           await redisClient.set(`${org_id}:lead:${lead_id}:${updated_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
-    //             if (err) {
-    //               console.error(`can not set lead note`);
-    //               console.error(`${request?.body?.leads}`);
-    //               console.error(err);
-    //               //redisClient.disconnect();
-    //             }
-    //           });
-
-    //         }
-
-
-    //       }
-
-    //     }
-
-
-    //     let contactsnotes = request?.body?.contacts?.note;
-
-    //     console.log(`contactsnotes ${contactsnotes}`)
-    //     if (contactsnotes != undefined && contactsnotes.length > 0) {
-
-    //       for (let noteItem of contactsnotes) {
-
-    //         let isNote = (noteItem?.note?.note_type != undefined);
-
-    //         let isNoteCall = isNote && (noteItem?.note?.note_type == 11 || noteItem?.note?.note_type == 10)
-
-    //         if (isNoteCall) {
-
-    //           let contact_id = noteItem?.note?.element_id;
-    //           let created_at = noteItem?.note?.created_at ?? noteItem?.note?.updated_at;
-
-
-    //           await redisClient.set(`${org_id}:contact:${contact_id}:${created_at}`, JSON.stringify(request.body), "EX", providerSettings.recordsTTL, function (err: any) {
-    //             if (err) {
-    //               console.error(`can not set contact note`);
-    //               console.error(`${request?.body?.contacts}`);
-    //               console.error(err);
-    //               //redisClient.disconnect();
-    //             }
-    //           });
-
-    //         }
-
-
-    //       }
-
-    //     }
-
-    //   } catch (error) {
-
-
-    //     console.error(`error happenned during processing`);
-    //     console.error(error);
-
-    //     //redisClient.disconnect();
-
-    //   }
-
-    //   // response.status(200).end();
-
-    // } else {
-
-
-    //   console.log(`orgProviderSettings.has(org_id) false ${org_id}`);
-
-    //   // response.status(500).end();
-
-    // }
-
+    await redisClient.set(keyRedis, JSON.stringify(body), "EX", providerSettings.recordsTTL);
+    response.status(200).json({ message: "Data saved successfully" });
   } catch (error) {
-
-
-    console.error(`common error happenned during processing`);
-
-    response.status(200).end();
-
+    console.error("Error setting data in Redis:", error);
+    return response.status(500).json({ error: "Internal Server Error" });
   }
 
 });

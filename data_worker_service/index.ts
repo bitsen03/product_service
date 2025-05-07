@@ -1,133 +1,169 @@
-import  express from "express";
-import cors from "cors"
+import express from "express";
+import cors from "cors";
 import bodyParser from "body-parser";
-import Redis from 'ioredis';
-import fs from 'fs';
-import { CronJob } from 'cron';
-import 'dotenv/config';
-import { RedisData } from "./types/data";
+import Redis from "ioredis";
+import fs from "fs";
+import { CronJob } from "cron";
+import "dotenv/config";
 import normalizeDateString from "./utils/normalizeDateString";
+import { LeadData, HistoryItem } from "./types/data";
 
 const app = express();
-const port = process.env.PORT;
 app.use(bodyParser.json());
 app.use(cors());
 app.use(express.urlencoded({ extended: true }));
 
-
-let redis_port = Number(process.env.REDIS_PORT);
-let ca_path = (process.env.REDIS_CA_PATH) as string;
-console.log(ca_path)
+const redisPort = Number(process.env.REDIS_PORT);
+const caPath = process.env.REDIS_CA_PATH as string;
 
 const redisClient = new Redis({
-    host: process.env.REDIS_HOST,
-    port: redis_port,
-    password: process.env.REDIS_PASSWORD,
-    tls: {
-      ca: fs.readFileSync(ca_path),
-    }
-})
+  host: process.env.REDIS_HOST,
+  port: redisPort,
+  password: process.env.REDIS_PASSWORD,
+  tls: {
+    ca: fs.readFileSync(caPath),
+  },
+});
 
-async function readAllFromRedis() {
-    try {
-      // Получаем все ключи (можно фильтровать, например '*lead*')
-      const keys = await redisClient.keys('*lead:*');
-  
-      console.log(`Найдено ключей: ${keys.length}`);
-      
-      return keys;
-    } catch (err) {
-      console.error('Ошибка при чтении из Redis:', err);
+const scanKeys = async (pattern: string): Promise<string[]> => {
+  let cursor = "0";
+  const keys: string[] = [];
+
+  do {
+    const [nextCursor, foundKeys] = await redisClient.scan(cursor, "MATCH", pattern, "COUNT", 100);
+    cursor = nextCursor;
+    keys.push(...foundKeys);
+  } while (cursor !== "0");
+
+  return keys;
+};
+
+const readAllLeadFromRedis = async (): Promise<string[]> => {
+  try {
+    const keys = await scanKeys("*lead:*");
+    console.log(`Найдено ключей: ${keys.length}`);
+
+    if (keys.length === 0) {
+      return [];
     }
+
+    const values = await redisClient.mget(...keys);
+
+    if (keys.length > 0) {
+      await redisClient.del(...keys);
+      console.log(`Удалено ключей: ${keys.length}`);
+    }
+
+    return values.filter((val): val is string => val !== null);
+  } catch (err) {
+    console.error("Ошибка при чтении из Redis:", err);
+    return [];
   }
+};
 
 
-
-  const stageHistoryHook = async (OWNER_ID: number, CREATED_TIME: string) => {
-    const response = await fetch('https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.stagehistory.list', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+const stageHistoryHook = async (OWNER_ID: number, CREATED_TIME: string): Promise<HistoryItem[]> => {
+  try {
+    const response = await fetch("https://b24-0p9ayu.bitrix24.ru/rest/9/ukh8bsoomg0mya4m/crm.stagehistory.list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         entityTypeId: 2,
-        order: { CREATED_TIME: 'ASC' },
+        order: { CREATED_TIME: "ASC" },
         filter: {
-          OWNER_ID: OWNER_ID,
-          '>=CREATED_TIME': CREATED_TIME 
+          OWNER_ID,
+          ">=CREATED_TIME": CREATED_TIME,
         },
-        select: ['ID', 'STAGE_ID', 'CREATED_TIME']
-      })
+        select: ["ID", "STAGE_ID", "CREATED_TIME"],
+      }),
     });
 
-    const data = await response.json()
-    return data.result.items;
+    if (!response.ok) {
+      throw new Error(`Ошибка API: ${response.status} ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    const items = (data.result.items || []).map((item: HistoryItem) => ({
+      ...item,
+      OWNER_ID
+    }));
+    return items;
+  } catch (error) {
+    console.error("Ошибка при запросе stageHistoryHook:", error);
+    return [];
   }
-  
+};
 
+const findOldestLead = (leads: LeadData[]): LeadData | null => {
+  if (leads.length === 0) return null;
 
-  const dataWorkerServise = async () => {
+  return leads.reduce((prev, curr) => {
+    const prevTime = Date.parse(normalizeDateString(prev.created_time));
+    const currTime = Date.parse(normalizeDateString(curr.created_time));
+    return prevTime < currTime ? prev : curr;
+  });
+};
 
-    const keys = await readAllFromRedis();
+const filterValidHistoryItems = (historyList: HistoryItem[], leads: LeadData[]): HistoryItem[] => {
+  const leadTimesSet = new Set(leads.map(lead => normalizeDateString(lead.created_time)));
+  return historyList.filter(item => leadTimesSet.has(normalizeDateString(item.CREATED_TIME)));
+};
 
-    if (!keys) {
+const saveHistoryItemsInParts = async (items: HistoryItem[], ttlSeconds = 60 * 60 * 24 * 3) => {
+  const pipeline = redisClient.pipeline();
+
+  items.forEach(item => {
+    const key = `lead_history:${item.OWNER_ID}:${item.ID}`;
+    pipeline.set(key, JSON.stringify(item), "EX", ttlSeconds);
+  });
+
+  try {
+    await pipeline.exec();
+  } catch (err) {
+    console.error("Ошибка при сохранении записей в Redis:", err);
+  }
+};
+
+const dataWorkerService = async (): Promise<void> => {
+  try {
+    const dataRedis = await readAllLeadFromRedis();
+
+    if (dataRedis.length === 0) {
+      console.log("Нет данных в Redis для обработки");
       return;
     }
 
-    const values = await Promise.all(keys.map(async (key) => {
-     const dataRedis = await redisClient.get(key);
-    //  await redisClient.del(key);
-     return dataRedis;
-    }));
-    console.log(values)
-    const parsedValues = values
-    .filter((val): val is string => val !== null) // убрать null
-    .map(val => JSON.parse(val) as {ID: string, created_time: string}); // парсинг
+    const parsedValues: LeadData[] = dataRedis.map(val => JSON.parse(val));
 
+    const oldest = findOldestLead(parsedValues);
 
-    let oldest = null;
-    if (parsedValues.length > 0) {
-
-      oldest = parsedValues.reduce((prev, curr) => {
-        return new Date(normalizeDateString(prev.created_time)) < new Date(normalizeDateString(curr.created_time)) ? prev : curr;
-      });
-
-      const {ID, created_time} = oldest;
-
-      const historyList = await stageHistoryHook(+ID, created_time);
-      const stageIds = parsedValues.map(v => v.created_time)
-      console.log(stageIds)
-      console.log(historyList)
-      const validHistoryItems = historyList.filter((item: {ID: string, STAGE_ID: string,  CREATED_TIME: string}) => stageIds.includes(item.STAGE_ID) )
-      console.log(validHistoryItems)
-      return validHistoryItems;
+    if (!oldest) {
+      console.log("Нет старых лидов для обработки");
+      return;
     }
 
+    const historyList = await stageHistoryHook(+oldest.ID, oldest.created_time);
 
+    const validHistoryItems = filterValidHistoryItems(historyList, parsedValues);
+    await saveHistoryItemsInParts(validHistoryItems);
+    console.log(`Сохранено ${validHistoryItems.length} валидных записей в Redis`);
+  
 
-    
-
-    // console.log(historyList)
-    //   const response = await fetch(`${urlWebHook}/crm.lead.get`, {
-    //     method: 'POST',
-    //     headers: {
-    //         'Content-Type': 'application/json',
-    //         'Accept': 'application/json'
-    //     },
-    //     body: JSON.stringify(body)
-    // });
-  //   const data = await response.json();
+  } catch (error) {
+    console.error("Ошибка в dataWorkerService:", error);
   }
-  dataWorkerServise()
+};
 
-  const job = new CronJob(
-    '*/15 * * * * *', // Каждые 15 минут
-    () => {
-      dataWorkerServise()
-    },
-    null,
-    true, // Запустить сразу после создания
-    'Europe/Moscow' // Укажите ваш часовой пояс
-  );
-
-
-
-
+new CronJob(
+  "0 */15 * * * *",
+  async () => {
+    try {
+      await dataWorkerService();
+    } catch (error) {
+      console.error("Ошибка в Cron задаче:", error);
+    }
+  },
+  null,
+  true,
+  "Europe/Moscow"
+);
