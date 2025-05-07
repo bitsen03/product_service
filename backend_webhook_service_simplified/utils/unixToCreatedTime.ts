@@ -36,3 +36,5 @@ const unixToCreatedTime = (unixTimestamp: number, timeZone = 'Europe/Moscow') =>
 
   return `${year}-${month}-${day}T${hour}:${minute}:${second}${offset}`;
 }
+
+export default unixToCreatedTime;
