@@ -77,7 +77,7 @@ async function readAllFromRedis() {
     //  await redisClient.del(key);
      return dataRedis;
     }));
-
+    console.log(values)
     const parsedValues = values
     .filter((val): val is string => val !== null) // убрать null
     .map(val => JSON.parse(val) as {ID: string, created_time: string}); // парсинг
