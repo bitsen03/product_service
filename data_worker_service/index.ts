@@ -110,16 +110,17 @@ const filterValidHistoryItems = (historyList: HistoryItem[], leads: LeadData[]):
 };
 
 const saveHistoryItemsInParts = async (items: HistoryItem[], keys: string[], ttlSeconds = 60 * 60 * 24 * 3) => {
-  const pipeline = redisClient.pipeline();
+  const multi = redisClient.multi();
 
   items.forEach(item => {
     const key = `lead_history:${item.OWNER_ID}:${item.ID}`;
-    pipeline.set(key, JSON.stringify(item), "EX", ttlSeconds);
+    multi.set(key, JSON.stringify(item), "EX", ttlSeconds);
   });
+  
+  multi.del(...keys);
 
   try {
-      await pipeline.exec();
-      await redisClient.del(...keys);
+      await multi.exec();
       console.log(`Удалено ключей: ${keys.length}`);
   } catch (err) {
     console.error("Ошибка при сохранении записей в Redis:", err);
