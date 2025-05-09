@@ -25,6 +25,11 @@ const redisClient = new Redis({
   },
 });
 
+type ResAllLead = {
+  keys: string[];
+  values: string[];
+}
+
 const scanKeys = async (pattern: string): Promise<string[]> => {
   let cursor = "0";
   const keys: string[] = [];
@@ -38,26 +43,21 @@ const scanKeys = async (pattern: string): Promise<string[]> => {
   return keys;
 };
 
-const readAllLeadFromRedis = async (): Promise<string[]> => {
+const readAllLeadFromRedis = async (): Promise<ResAllLead | void> => {
   try {
     const keys = await scanKeys("*lead:*");
     console.log(`Найдено ключей: ${keys.length}`);
 
     if (keys.length === 0) {
-      return [];
+      return;
     }
 
     const values = await redisClient.mget(...keys);
-
-    if (keys.length > 0) {
-      await redisClient.del(...keys);
-      console.log(`Удалено ключей: ${keys.length}`);
-    }
-
-    return values.filter((val): val is string => val !== null);
+    
+    return {values: values.filter((val): val is string => val !== null), keys}
   } catch (err) {
     console.error("Ошибка при чтении из Redis:", err);
-    return [];
+    return;
   }
 };
 
@@ -109,7 +109,7 @@ const filterValidHistoryItems = (historyList: HistoryItem[], leads: LeadData[]):
   return historyList.filter(item => leadTimesSet.has(normalizeDateString(item.CREATED_TIME)));
 };
 
-const saveHistoryItemsInParts = async (items: HistoryItem[], ttlSeconds = 60 * 60 * 24 * 3) => {
+const saveHistoryItemsInParts = async (items: HistoryItem[], keys: string[], ttlSeconds = 60 * 60 * 24 * 3) => {
   const pipeline = redisClient.pipeline();
 
   items.forEach(item => {
@@ -118,7 +118,9 @@ const saveHistoryItemsInParts = async (items: HistoryItem[], ttlSeconds = 60 * 6
   });
 
   try {
-    await pipeline.exec();
+      await pipeline.exec();
+      await redisClient.del(...keys);
+      console.log(`Удалено ключей: ${keys.length}`);
   } catch (err) {
     console.error("Ошибка при сохранении записей в Redis:", err);
   }
@@ -127,13 +129,19 @@ const saveHistoryItemsInParts = async (items: HistoryItem[], ttlSeconds = 60 * 6
 const dataWorkerService = async (): Promise<void> => {
   try {
     const dataRedis = await readAllLeadFromRedis();
+    
+    if (!dataRedis){
+      return;
+    }
 
-    if (dataRedis.length === 0) {
+    const {values, keys} = dataRedis;
+
+    if (values.length === 0) {
       console.log("Нет данных в Redis для обработки");
       return;
     }
 
-    const parsedValues: LeadData[] = dataRedis.map(val => JSON.parse(val));
+    const parsedValues: LeadData[] = values.map(val => JSON.parse(val));
 
     const oldest = findOldestLead(parsedValues);
 
@@ -142,10 +150,10 @@ const dataWorkerService = async (): Promise<void> => {
       return;
     }
 
-    const historyList = await stageHistoryHook(+oldest.ID, oldest.created_time);
+    const historyList = await stageHistoryHook(Number(oldest.ID), oldest.created_time);
 
     const validHistoryItems = filterValidHistoryItems(historyList, parsedValues);
-    await saveHistoryItemsInParts(validHistoryItems);
+    await saveHistoryItemsInParts(validHistoryItems, keys);
     console.log(`Сохранено ${validHistoryItems.length} валидных записей в Redis`);
   
 
